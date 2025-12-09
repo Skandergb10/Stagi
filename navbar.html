@@ -1,0 +1,48 @@
+<nav class="navbar navbar-expand-lg navbar-light bg-primary">
+    <div class="container-fluid">
+        <a class="navbar-brand text-white" href="#">Stagi</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Basculer la navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link text-white" href="index.html">Accueil</a></li>
+                <li class="nav-item"><a class="nav-link text-white" href="offre.html">Offres</a></li>
+                <li class="nav-item"><a class="nav-link text-white" href="contact.html">Contact</a></li>
+            </ul>
+            <ul class="navbar-nav ms-auto" id="auth-buttons">
+                <!-- Les boutons dynamiques seront insérés ici -->
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<script>
+    // Fonction pour afficher les boutons dynamiquement dans la navbar
+    function updateNavbar() {
+        const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+        const authButtons = document.getElementById('auth-buttons');
+
+        if (isLoggedIn) {
+            authButtons.innerHTML = `
+                <li class="nav-item">
+                    <button class="btn btn-outline-light me-2" id="logout-button">Déconnexion</button>
+                </li>
+            `;
+            document.getElementById('logout-button').addEventListener('click', () => {
+                // Supprimer l'état de connexion et mettre à jour la navbar
+                localStorage.setItem('isLoggedIn', 'false');
+                updateNavbar(); // Met à jour les boutons après déconnexion
+                window.location.href = 'index.html'; // Redirection vers la page d'accueil après déconnexion
+            });
+        } else {
+            authButtons.innerHTML = `
+                <li class="nav-item"><button class="btn btn-outline-light me-2" onclick="window.location.href='login.html';">Connexion</button></li>
+                <li class="nav-item"><button class="btn btn-light" onclick="window.location.href='register.html';">Inscription</button></li>
+            `;
+        }
+    }
+
+    // Mettre à jour les boutons lors du chargement de la page
+    document.addEventListener('DOMContentLoaded', updateNavbar);
+</script>

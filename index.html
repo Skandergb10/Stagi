@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accueil - Stagi</title>
+    <link rel="icon" href="/images/logo.png" type="image/x-icon">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Arial', sans-serif;
+        }
+        .navbar {
+            background-color: #007bff;
+        }
+        .navbar a {
+            color: white !important;
+        }
+        .quiz-container {
+            margin-top: 50px;
+            text-align: center;
+        }
+        .question-container {
+            margin-bottom: 30px;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            text-align: left;
+        }
+        .question {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            text-align: left;
+        }
+        .btn-option {
+            width: 100%;
+            padding: 10px;
+        }
+        .result {
+            margin-top: 30px;
+            font-size: 1.25rem;
+            padding: 20px;
+            border-radius: 8px;
+            color: white;
+        }
+        .option-label {
+            font-size: 1.1rem;
+        }
+        .option-container {
+            display: flex;
+            align-items: center;
+        }
+        /* Make sure the quiz section is centered */
+        .quiz-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        /* Style pour l'image du logo */
+        .logo {
+            max-width: 200px;
+            margin-top: 20px;
+            animation: zoomBounce 2s ease-in-out infinite;
+        }
+
+        /* Animation de zoom et de rebond */
+        @keyframes zoomBounce {
+            0% {
+                transform: scale(1);
+            }
+            25% {
+                transform: scale(1.1);
+            }
+            50% {
+                transform: scale(1);
+            }
+            75% {
+                transform: scale(1.1);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <div id="navbar-container"></div>
+
+    <!-- Contenu principal -->
+    <div class="container mt-5 text-center">
+        <h1 class="display-4">Bienvenue sur </h1>
+        <!-- Logo avec animation -->
+        <img src="/images/logo.png" alt="Logo Stagi" class="logo">
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz-container">
+        <h2>Quiz sur la culture générale</h2>
+        <div id="quiz-content"></div>
+        <button class="btn btn-primary" id="submit-quiz" style="display: none;">Voir les résultats</button>
+        <div id="quiz-result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        // Fonction pour afficher la navbar et les boutons dynamiques
+        function updateNavbar() {
+            const navbarHtml = ` 
+                <nav class="navbar navbar-expand-lg navbar-light bg-primary">
+                    <div class="container-fluid">
+                        <a class="navbar-brand text-white" href="#">Stagi</a>
+                        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Basculer la navigation">
+                            <span class="navbar-toggler-icon"></span>
+                        </button>
+                        <div class="collapse navbar-collapse" id="navbarNav">
+                            <ul class="navbar-nav me-auto">
+                                <li class="nav-item"><a class="nav-link text-white" href="index.html">Accueil</a></li>
+                                <li class="nav-item"><a class="nav-link text-white" href="offre.html">Offres</a></li>
+                                <li class="nav-item"><a class="nav-link text-white" href="contact.html">Contact</a></li>
+                            </ul>
+                            <ul class="navbar-nav ms-auto" id="auth-buttons"></ul>
+                        </div>
+                    </div>
+                </nav>
+            `;
+            document.getElementById('navbar-container').innerHTML = navbarHtml;
+            const authButtons = document.getElementById('auth-buttons');
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+
+            if (isLoggedIn) {
+                authButtons.innerHTML = ` 
+                    <li class="nav-item">
+                        <button class="btn btn-outline-light me-2" id="logout-button">Déconnexion</button>
+                    </li>
+                `;
+                document.getElementById('logout-button').addEventListener('click', () => {
+                    localStorage.setItem('isLoggedIn', 'false');
+                    updateNavbar(); // Met à jour la navbar après déconnexion
+                    window.location.href = 'index.html'; // Redirection vers la page d'accueil
+                });
+            } else {
+                authButtons.innerHTML = `
+                    <li class="nav-item"><button class="btn btn-outline-light me-2" onclick="window.location.href='login.html';">Connexion</button></li>
+                    <li class="nav-item"><button class="btn btn-light" onclick="window.location.href='register.html';">Inscription</button></li>
+                `;
+            }
+        }
+
+        // Charger la navbar lors du chargement de la page
+        document.addEventListener('DOMContentLoaded', updateNavbar);
+
+        // Charger les questions du quiz depuis l'API
+        async function loadQuiz() {
+            try {
+                const response = await fetch('https://opentdb.com/api.php?amount=10&category=9&difficulty=easy&type=multiple');
+                const data = await response.json();
+                const questions = data.results;
+
+                // Sauvegarder les questions pour pouvoir calculer les résultats
+                window.quizQuestions = questions;
+
+                // Générer le contenu du quiz
+                const quizContent = document.getElementById('quiz-content');
+                const submitButton = document.getElementById('submit-quiz');
+                let quizHTML = '';
+
+                questions.forEach((question, index) => {
+                    const options = [...question.incorrect_answers, question.correct_answer].sort();
+                    quizHTML += `
+                        <div class="question-container">
+                            <div class="question">
+                                ${question.question}
+                            </div>
+                            <div class="options">
+                                ${options.map((option, i) => `
+                                    <div class="option-container">
+                                        <input type="radio" id="option-${index}-${i}" name="question-${index}" value="${option}" onclick="selectAnswer(${index}, '${option}')">
+                                        <label class="option-label" for="option-${index}-${i}">${option}</label>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                quizContent.innerHTML = quizHTML;
+                submitButton.style.display = 'block';
+                submitButton.addEventListener('click', showResult);
+            } catch (error) {
+                console.error('Erreur lors du chargement du quiz:', error);
+            }
+        }
+
+        let userAnswers = [];
+
+        // Fonction pour sélectionner la réponse
+        function selectAnswer(questionIndex, selectedAnswer) {
+            userAnswers[questionIndex] = selectedAnswer;
+        }
+
+        // Fonction pour afficher les résultats du quiz
+        function showResult() {
+            let score = 0;
+            const questions = window.quizQuestions;
+
+            // Calculer le score en comparant les réponses de l'utilisateur aux réponses correctes
+            questions.forEach((question, index) => {
+                if (userAnswers[index] === question.correct_answer) {
+                    score++;
+                }
+            });
+
+            // Afficher le score et un message dans une div colorée
+            const resultDiv = document.getElementById('quiz-result');
+            resultDiv.style.display = 'block';
+
+            let message = '';
+            let bgColor = '';
+
+            if (score === questions.length) {
+                message = `Félicitations ! Vous avez obtenu un score parfait de ${score} sur ${questions.length}!`;
+                bgColor = 'bg-success';
+            } else if (score >= questions.length / 2) {
+                message = `Bien joué ! Vous avez obtenu ${score} sur ${questions.length}.`;
+                bgColor = 'bg-warning';
+            } else {
+                message = `Dommage ! Vous avez obtenu ${score} sur ${questions.length}. Essayez à nouveau !`;
+                bgColor = 'bg-danger';
+            }
+
+            resultDiv.className = `result ${bgColor}`;
+            resultDiv.innerHTML = message;
+        }
+
+        // Charger le quiz lors du chargement de la page
+        document.addEventListener('DOMContentLoaded', loadQuiz);
+    </script>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.6/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.min.js"></script>
+</body>
+</html>

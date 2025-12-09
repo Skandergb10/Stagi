@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Stagi</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" href="/images/logo.png" type="image/x-icon">
+
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Arial', sans-serif;
+        }
+        .container {
+            margin-top: 30px;
+        }
+        .dashboard-item {
+            margin: 20px 0;
+        }
+        .btn-primary {
+            background-color: #007bff;
+            border: none;
+            transition: background-color 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+            border: none;
+            transition: background-color 0.3s ease;
+        }
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        .btn-danger {
+            background-color: #dc3545;
+            border: none;
+            transition: background-color 0.3s ease;
+        }
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+        .table-container {
+            margin-top: 30px;
+        }
+        .table th, .table td {
+            text-align: center;
+        }
+        .page-title {
+            text-align: center;
+            margin-top: 30px;
+            color: #007bff;
+            font-size: 2.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Bouton retour au dashboard -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <button id="backBtn" class="btn btn-secondary">
+                    Retour au Dashboard
+                </button>
+            </div>
+        </div>
+
+        <h1 class="page-title">Liste des Contacts</h1>
+
+        <div class="table-container">
+            
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Email</th>
+                        <th>Sujet</th>
+                        <th>Message</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="contactsTableBody">
+                    <!-- Contacts seront insérés ici -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // Bouton de retour au dashboard
+        document.getElementById('backBtn').addEventListener('click', function() {
+            window.location.href = 'admin-dashboard.html';  // Changez cette URL selon votre page de dashboard
+        });
+    </script>
+
+    <script type="module">
+        import { db, collection, getDocs, deleteDoc, doc } from './firebase-config.js';
+
+        // Fonction pour récupérer les contacts depuis Firebase
+        async function getContacts() {
+            const contactsCollection = collection(db, "contact");
+            const contactSnapshot = await getDocs(contactsCollection);
+            const contactList = contactSnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+
+            // Sélectionner le corps du tableau où les contacts seront ajoutés
+            const contactsTableBody = document.getElementById('contactsTableBody');
+
+            // Ajouter chaque contact dans une nouvelle ligne de tableau
+            contactList.forEach(contact => {
+                const contactRow = document.createElement('tr');
+
+                const nameCell = document.createElement('td');
+                nameCell.textContent = contact.name;
+                contactRow.appendChild(nameCell);
+
+                const emailCell = document.createElement('td');
+                emailCell.textContent = contact.email;
+                contactRow.appendChild(emailCell);
+
+                const subjectCell = document.createElement('td');
+                subjectCell.textContent = contact.subject;
+                contactRow.appendChild(subjectCell);
+
+                const messageCell = document.createElement('td');
+                messageCell.textContent = contact.message;
+                contactRow.appendChild(messageCell);
+
+                const actionsCell = document.createElement('td');
+
+                // Bouton de suppression
+                const deleteButton = document.createElement('button');
+                deleteButton.textContent = "Supprimer";
+                deleteButton.classList.add('btn', 'btn-danger');
+                deleteButton.addEventListener('click', async () => {
+                    try {
+                        await deleteDoc(doc(db, "contact", contact.id));
+                        alert("Contact supprimé avec succès!");
+                        contactRow.remove();  // Retirer la ligne du tableau après suppression
+                    } catch (e) {
+                        console.error("Erreur lors de la suppression du contact: ", e);
+                        alert("Erreur lors de la suppression du contact!");
+                    }
+                });
+
+                actionsCell.appendChild(deleteButton);
+                contactRow.appendChild(actionsCell);
+
+                // Ajouter la ligne au corps du tableau
+                contactsTableBody.appendChild(contactRow);
+            });
+        }
+
+        // Charger les contacts au chargement de la page
+        getContacts();
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

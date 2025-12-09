@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modifier Offre de Stage - Stagi</title>
+    <link rel="icon" href="/images/logo.png" type="image/x-icon">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Arial', sans-serif;
+        }
+        .container {
+            margin-top: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .btn-primary {
+            background-color: #007bff;
+            border: none;
+            transition: background-color 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <div id="navbar"></div>
+
+    <!-- Page Title -->
+    <h1 class="text-center text-primary">Modifier Offre de Stage</h1>
+
+    <!-- Formulaire de modification -->
+    <div class="container">
+        <form id="modifyOfferForm">
+            <div class="form-group">
+                <label for="title">Titre de l'Offre</label>
+                <input type="text" class="form-control" id="title" required>
+            </div>
+            <div class="form-group">
+                <label for="location">Lieu</label>
+                <input type="text" class="form-control" id="location" required>
+            </div>
+            <div class="form-group">
+                <label for="duration">Durée (mois)</label>
+                <input type="number" class="form-control" id="duration" required>
+            </div>
+            <div class="form-group">
+                <label for="domaines">Domaines</label>
+                <input type="text" class="form-control" id="domaines" required>
+            </div>
+            <div class="form-group">
+                <label for="email">email</label>
+                <input type="text" class="form-control" id="email" required>
+            </div>
+            <div class="form-group">
+                <label for="link">Lien de l'Offre</label>
+                <input type="url" class="form-control" id="link" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Sauvegarder les modifications</button>
+        </form>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module">
+        // Charger la navbar depuis un fichier externe
+        fetch('navbar.html')
+            .then(response => response.text())
+            .then(data => {
+                document.getElementById('navbar').innerHTML = data;
+            })
+            .catch(error => console.error('Erreur de chargement de la navbar:', error));
+
+        // Récupérer l'ID de l'offre dans l'URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const offerId = urlParams.get('id');
+
+        import { db, doc, getDoc, updateDoc } from './firebase-config.js';
+
+        async function loadOfferData() {
+            try {
+                const offerDocRef = doc(db, "offres", offerId); 
+                const offerDocSnapshot = await getDoc(offerDocRef);
+
+                if (offerDocSnapshot.exists()) {
+                    const offerData = offerDocSnapshot.data();
+                    // Remplir le formulaire avec les données de l'offre
+                    document.getElementById('title').value = offerData.title;
+                    document.getElementById('location').value = offerData.location;
+                    document.getElementById('duration').value = offerData.duration;
+                    document.getElementById('domaines').value = offerData.domaines;
+                    document.getElementById('specialites').value = offerData.specialites;
+                    document.getElementById('link').value = offerData.link;
+                } else {
+                    alert("L'offre n'existe pas.");
+                }
+            } catch (error) {
+                console.error("Erreur lors du chargement de l'offre:", error);
+                alert("Erreur lors du chargement des données de l'offre.");
+            }
+        }
+
+        loadOfferData();
+
+        document.getElementById('modifyOfferForm').addEventListener('submit', async function(e) {
+            e.preventDefault(); 
+
+            const updatedOffer = {
+                title: document.getElementById('title').value,
+                location: document.getElementById('location').value,
+                duration: document.getElementById('duration').value,
+                domaines: document.getElementById('domaines').value,
+                specialites: document.getElementById('specialites').value,
+                link: document.getElementById('link').value
+            };
+
+            try {
+                const offerDocRef = doc(db, "offres", offerId);
+
+                await updateDoc(offerDocRef, updatedOffer);
+                alert("Offre mise à jour avec succès!");
+                window.location.href = 'offres.html';  
+            } catch (error) {
+                console.error("Erreur lors de la mise à jour de l'offre:", error);
+                alert("Erreur lors de la mise à jour de l'offre.");
+            }
+        });
+    </script>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

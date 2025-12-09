@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscription - Stagi</title>
+    <link rel="icon" href="/images/logo.png" type="image/x-icon">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Arial', sans-serif;
+        }
+        .navbar {
+            background-color: #007bff;
+        }
+        .navbar a {
+            color: white !important;
+        }
+        .page-title {
+            text-align: center;
+            margin-top: 30px;
+            color: #007bff;
+            font-size: 2.5rem;
+        }
+        .register-card {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .form-label {
+            color: #007bff;
+        }
+        .form-control {
+            border-radius: 8px;
+            border: 1px solid #007bff;
+        }
+        .btn-success {
+            background-color: #28a745;
+            border: none;
+            transition: background-color 0.3s ease;
+            width: 100%;
+            border-radius: 8px;
+        }
+        .btn-success:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+    <div id="alert-container"></div>
+
+    <!-- Navbar -->
+    <div id="navbar"></div>
+
+    <!-- Register Form -->
+    <h1 class="page-title">Inscription</h1>
+    <div class="container mt-4">
+        <div class="register-card">
+            <form id="registerForm">
+                <div class="mb-3">
+                    <label for="registerFirstName" class="form-label">Prénom</label>
+                    <input type="text" class="form-control" id="registerFirstName" placeholder="Entrez votre prénom" required>
+                </div>
+                <div class="mb-3">
+                    <label for="registerLastName" class="form-label">Nom</label>
+                    <input type="text" class="form-control" id="registerLastName" placeholder="Entrez votre nom" required>
+                </div>
+                <div class="mb-3">
+                    <label for="registerEmail" class="form-label">Email</label>
+                    <input type="email" class="form-control" id="registerEmail" placeholder="Entrez votre email" required>
+                </div>
+                <div class="mb-3">
+                    <label for="registerPhone" class="form-label">Numéro de téléphone</label>
+                    <input type="tel" class="form-control" id="registerPhone" placeholder="Entrez votre numéro de téléphone" required>
+                </div>
+                <div class="mb-3">
+                    <label for="registerPassword" class="form-label">Mot de passe</label>
+                    <input type="password" class="form-control" id="registerPassword" placeholder="Entrez votre mot de passe" required>
+                </div>
+                <div class="mb-3">
+                    <label for="registerRepeatPassword" class="form-label">Répéter le mot de passe</label>
+                    <input type="password" class="form-control" id="registerRepeatPassword" placeholder="Répétez votre mot de passe" required>
+                </div>
+                <button type="submit" class="btn btn-success">S'inscrire</button>
+            </form>
+        </div>
+    </div>
+
+    
+
+    <script type="module">
+        // Importer les modules Firebase
+        import { auth, createUserWithEmailAndPassword, db, collection, addDoc } from './firebase-config.js';
+
+        // Charger la navbar depuis le fichier navbar.html
+        fetch('navbar.html')
+            .then(response => response.text())
+            .then(data => {
+                document.getElementById('navbar').innerHTML = data;
+            })
+            .catch(error => console.error('Erreur de chargement de la navbar:', error));
+
+        // Gérer l'inscription avec Firebase
+        document.querySelector('#registerForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            
+            const email = document.querySelector('#registerEmail').value;
+            const password = document.querySelector('#registerPassword').value;
+            const repeatPassword = document.querySelector('#registerRepeatPassword').value;
+
+            if (password !== repeatPassword) {
+                alert('Les mots de passe ne correspondent pas');
+                return;
+            }
+
+            // Créer un utilisateur avec email et mot de passe dans Firebase
+            createUserWithEmailAndPassword(auth, email, password)
+                .then(async (userCredential) => {
+                    // Inscription réussie
+                    const user = userCredential.user;
+                    console.log('Utilisateur inscrit:', user);
+
+                    // Ajouter les informations de l'utilisateur dans Firestore
+                    const usersCollection = collection(db, 'users');
+                    await addDoc(usersCollection, {
+                        firstName: document.querySelector('#registerFirstName').value,
+                        lastName: document.querySelector('#registerLastName').value,
+                        email: email,
+                        phone: document.querySelector('#registerPhone').value,
+                        uid: user.uid
+                    });
+
+                    // Afficher l'alerte personnalisée
+                    const alertContainer = document.getElementById('alert-container');
+                    alertContainer.innerHTML = `
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <strong>Succès!</strong> Votre inscription a été réussie. Vous allez être redirigé vers la page de connexion.
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    `;
+
+                    // Rediriger vers la page de login
+                    setTimeout(() => {
+                        window.location.href = "login.html";
+                    }, 3000); // Attendre 3 secondes avant la redirection
+                })
+                .catch((error) => {
+                    const errorCode = error.code;
+                    const errorMessage = error.message;
+                    alert('Erreur: ' + errorMessage);
+                    console.error(errorCode, errorMessage);
+                });
+        });
+    </script>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
